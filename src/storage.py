@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from src.schemas import AuditResult, Violation
+from src.schemas import AuditResult, CallRecord, Violation
 
 
 class AuditStore:
@@ -55,6 +55,11 @@ class AuditStore:
                     tier TEXT NOT NULL,
                     evidence TEXT NOT NULL,
                     confidence REAL NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS call_payloads (
+                    call_id TEXT PRIMARY KEY,
+                    record_json TEXT NOT NULL
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_audits_status ON audits(status);
@@ -142,6 +147,44 @@ class AuditStore:
     def save_result(self, result: AuditResult) -> bool:
         """Idempotently persist a single AuditResult. Returns True if newly inserted."""
         return self.save_batch([result]) == 1
+
+    def save_call_record(self, record: CallRecord) -> None:
+        """Idempotently persist a CallRecord JSON payload for forensic UI inspection."""
+        payload = record.model_dump_json()
+        with self._lock, self._conn:
+            self._conn.execute(
+                """
+                INSERT INTO call_payloads (call_id, record_json)
+                VALUES (?, ?)
+                ON CONFLICT(call_id) DO NOTHING
+                """,
+                (record.call_id, payload),
+            )
+
+    def save_call_records_batch(self, records: Sequence[CallRecord]) -> None:
+        """Idempotently persist multiple CallRecord payloads in one transaction."""
+        if not records:
+            return
+        with self._lock, self._conn:
+            self._conn.executemany(
+                """
+                INSERT INTO call_payloads (call_id, record_json)
+                VALUES (?, ?)
+                ON CONFLICT(call_id) DO NOTHING
+                """,
+                [(rec.call_id, rec.model_dump_json()) for rec in records],
+            )
+
+    def get_call_record(self, call_id: str) -> CallRecord | None:
+        """Fetch stored CallRecord payload by call_id, if present."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT record_json FROM call_payloads WHERE call_id = ?",
+                (call_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return CallRecord.model_validate_json(str(row["record_json"]))
 
     def count_audits(self) -> int:
         """Return total number of distinct audited calls stored."""
