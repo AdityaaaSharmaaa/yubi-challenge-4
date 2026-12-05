@@ -62,6 +62,7 @@ class TestIndianNumbersAndCurrency:
     def test_ignores_non_currency_numbers(self) -> None:
         text = (
             "Please wait 2 minutes at 10:30 AM regarding loan LN-998877, "
+            "loan account 998877, due date 15th March 2026, "
             "or call 1800123456 within 24 hours. Verify last 4 digits."
         )
         assert extract_currency_amounts(text) == []

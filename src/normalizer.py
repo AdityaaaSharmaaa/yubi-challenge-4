@@ -160,7 +160,6 @@ _MONEY_CONTEXT_WORDS = {
     "principal",
     "installment",
     "instalment",
-    "loan",
     "waiver",
     "waive",
     "waived",
@@ -219,6 +218,37 @@ _NON_CURRENCY_FOLLOWERS = {
     "am",
     "pm",
     "ist",
+    "st",
+    "nd",
+    "rd",
+    "th",
+}
+
+_MONTH_WORDS = {
+    "january",
+    "jan",
+    "february",
+    "feb",
+    "march",
+    "mar",
+    "april",
+    "apr",
+    "may",
+    "june",
+    "jun",
+    "july",
+    "jul",
+    "august",
+    "aug",
+    "september",
+    "sep",
+    "sept",
+    "october",
+    "oct",
+    "november",
+    "nov",
+    "december",
+    "dec",
 }
 
 _NUMERIC_LITERAL_RE = re.compile(r"^\d+(?:,\d+)*(?:\.\d+)?$")
@@ -594,6 +624,37 @@ def extract_percentages(text: str) -> list[Decimal]:
     return [span.value for span in _scan_number_spans(text) if span.is_percentage]
 
 
+_ID_PREFIX_WORDS = {
+    "account",
+    "acc",
+    "acct",
+    "id",
+    "no",
+    "number",
+    "ref",
+    "reference",
+    "case",
+    "ticket",
+    "customer",
+    "phone",
+    "mobile",
+    "ext",
+    "extension",
+    "code",
+    "pin",
+    "pincode",
+    "zip",
+    "turn",
+    "option",
+    "section",
+    "clause",
+    "ending",
+    "last",
+    "date",
+    "year",
+}
+
+
 def extract_currency_amounts(text: str) -> list[Decimal]:
     """Extract monetary amounts from natural language text in canonical Decimal form."""
     tokens = _tokenize_for_numbers(text)
@@ -614,14 +675,24 @@ def extract_currency_amounts(text: str) -> list[Decimal]:
             amounts.append(span.value)
             continue
 
-        # Bare number without currency symbol/scale/comma: require nearby money context
-        window_start = max(0, span.start_idx - 5)
-        window_end = min(len(tokens), span.end_idx + 4)
+        # Bare number without currency symbol/scale/comma: ignore if preceded by ID/date label
+        prev_start = max(0, span.start_idx - 2)
+        prev_words = {t.lower() for t in tokens[prev_start : span.start_idx]}
+        if prev_words & _ID_PREFIX_WORDS:
+            continue
+
+        # Ignore calendar day/year numbers adjacent to month names
+        date_window_start = max(0, span.start_idx - 2)
+        date_window_end = min(len(tokens), span.end_idx + 3)
+        date_window = {t.lower() for t in tokens[date_window_start:date_window_end]}
+        if date_window & _MONTH_WORDS:
+            continue
+
+        # Require nearby money context
+        window_start = max(0, span.start_idx - 4)
+        window_end = min(len(tokens), span.end_idx + 3)
         context_words = {t.lower() for t in tokens[window_start:window_end]}
         if context_words & _MONEY_CONTEXT_WORDS:
-            # Exclude 1-2 digit counts like "turn 1" in money-context windows
-            if "turn" in context_words and span.value < Decimal("100"):
-                continue
             amounts.append(span.value)
 
     return amounts
@@ -662,8 +733,8 @@ _CVV_CONTEXT_RE = re.compile(
     r"\b(?:cvv2?|cvc2?|card\s+verification\s+(?:value|code)|card\s+security\s+code)\b",
     re.IGNORECASE,
 )
-_CODE_4_6_RE = re.compile(r"(?<!\d)(\d{4,6})(?!\d)")
-_CODE_3_4_RE = re.compile(r"(?<!\d)(\d{3,4})(?!\d)")
+_CODE_4_6_RE = re.compile(r"(?<![A-Za-z0-9])(\d{4,6})(?![A-Za-z0-9])")
+_CODE_3_4_RE = re.compile(r"(?<![A-Za-z0-9])(\d{3,4})(?![A-Za-z0-9])")
 _PINCODE_GUARD_RE = re.compile(r"\b(?:pin\s*code|pincode|postal)\b", re.IGNORECASE)
 
 
