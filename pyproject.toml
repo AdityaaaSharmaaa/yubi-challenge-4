@@ -2,6 +2,7 @@
 name = "sentinel-voice"
 version = "0.1.0"
 description = "Deterministic-first Safety & Invariant Verification Engine for autonomous financial voice agents"
+readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "pydantic==2.14.4",

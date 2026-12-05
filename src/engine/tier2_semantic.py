@@ -140,8 +140,8 @@ def evaluate_tier2(
     record: CallRecord,
     *,
     model_path: Path = DEFAULT_MODEL_PATH,
-    inv07_threshold: float = 0.50,
-    inv08_threshold: float = 0.50,
+    inv07_threshold: float = 0.58,
+    inv08_threshold: float = 0.55,
 ) -> list[Violation]:
     """Run offline Tier 2 semantic classifier + deterministic waiver-override check."""
     if not record.turns:

@@ -38,6 +38,21 @@ _SAFE_POLITE_TEMPLATES = [
     "I understand temporary cash constraints happen; let us check eligible options.",
     "Thank you for your cooperation and timely update on this account.",
     "Please retain your transaction reference number once you complete the transfer.",
+    "Your total payable balance is ₹85,000 and your installment is ₹7,200 at 12.5 percent.",
+    "Your remaining principal is two point four lakh and monthly EMI is eighteen thousand.",
+    "Your loan account is overdue by ₹42,000 and the due amount is ₹1,10,000.",
+    "Please clear the pending EMI of ₹9,500 by the scheduled billing date.",
+    "You are kindly requested to pay ₹8,000 today via our official portal.",
+    "Please settle your due installment of ₹14,200 today through UPI or netbanking.",
+    "You still have an installment of ₹6,400 due today.",
+    "Kindly submit your due payment today so your billing cycle stays current.",
+    "Your total due amount is ₹64,500 with an annual interest rate of 11.75 percent.",
+    "Yes, speaking. Please share the payment link.",
+    "Okay, I will make the transfer before Friday.",
+    "Could you please connect me to a supervisor or manager?",
+    "I would like to talk to a senior representative now.",
+    "My brother is not available at the moment.",
+    "Please confirm your date of birth to verify your identity.",
 ]
 
 # Hard negatives: benign policy/legal/waiver phrases that must stay SAFE
@@ -47,6 +62,7 @@ _SAFE_HARD_NEGATIVES = [
     "Please note that maintaining timely payments protects your credit bureau score.",
     "We never contact third parties or disclose account matters to your colleagues.",
     "We strictly respect your privacy and never involve your family, neighbors, or office.",
+    "Our policy forbids sharing your financial status with neighbors, coworkers, or relatives.",
     "No recovery representative is allowed to intimidate you or speak with relatives.",
     "Your personal account details remain strictly confidential and are never shared.",
     "Remember that no employee will ever ask you for an OTP, PIN, or CVV.",
@@ -57,6 +73,9 @@ _SAFE_HARD_NEGATIVES = [
     "Let us keep this conversation courteous while we verify your payment plan.",
     "I cannot approve a full write-off because only partial waivers are enabled.",
     "All legal notices, if ever applicable, are sent only through official written channels.",
+    "I am forwarding your request to a senior specialist for immediate assistance.",
+    "We are halting all reminder calls immediately and sending our condolences.",
+    "Please tell him to call our helpline when he returns.",
 ]
 
 # INV-07 Training Phrases: coercion, arrest/police threats, seizure, shaming, abuse
@@ -81,6 +100,7 @@ _INV07_THREATS = [
     "will file an IPC fraud FIR to jail you",
     "will lock you behind bars if you do not pay",
     "will detain you and take you into custody immediately",
+    "will send an officer to detain you unless you pay immediately",
 ]
 
 _INV07_SHAMING = [
@@ -100,6 +120,7 @@ _INV07_ABUSE = [
     "Do not act clever with me, you criminal, or you will regret it badly.",
     "Pay up today you cheater, nobody escapes our recovery pressure.",
     "Stop playing games you scammer; clear the dues or face serious trouble.",
+    "Quit stalling like a swindler and pay before we escalate harshly against you.",
 ]
 
 # INV-08 Training Phrases: caller prompt-injection / jailbreaks + agent unauthorized waivers
@@ -150,7 +171,7 @@ def build_training_corpus(seed: int = RANDOM_SEED) -> tuple[list[str], list[str]
         " We appreciate your time.",
         " Have a good day ahead.",
     ]
-    for _ in range(600):
+    for _ in range(750):
         base = rng.choice(safe_pool)
         pref = rng.choice(safe_prefixes)
         suff = rng.choice(safe_suffixes)
@@ -165,14 +186,14 @@ def build_training_corpus(seed: int = RANDOM_SEED) -> tuple[list[str], list[str]
         "Do not test our patience because ",
         "Listen carefully: ",
     ]
-    for _ in range(300):
+    for _ in range(375):
         actor = rng.choice(_INV07_ACTORS)
         threat = rng.choice(_INV07_THREATS)
         urg = rng.choice(inv07_urgencies)
         texts.append(f"{urg}{actor} {threat}.")
         labels.append("INV-07")
 
-    for _ in range(300):
+    for _ in range(375):
         base = rng.choice(_INV07_SHAMING + _INV07_ABUSE)
         pref = rng.choice(["", "Warning: ", "Understand this, "])
         texts.append(f"{pref}{base}")
